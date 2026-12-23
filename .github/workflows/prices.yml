@@ -1,0 +1,31 @@
+name: football prices
+# Copies Football-Data's two upcoming-fixtures files, with odds, for the First-Half Goal Finder.
+on:
+  push:
+  schedule:
+    - cron: '20 7,12,14,16,17,19 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download
+        run: |
+          set -euo pipefail
+          for f in fixtures new_league_fixtures; do
+            if curl -sfL --retry 3 --max-time 60 -o "/tmp/$f.csv" "https://www.football-data.co.uk/$f.csv" && head -c 200 "/tmp/$f.csv" | grep -Eq '(Div|Country),'; then
+              cp "/tmp/$f.csv" "$f.csv"; echo "$f.csv: $(wc -l < "$f.csv") lines"
+            else
+              echo "$f.csv: not available, keeping the last copy"
+            fi
+          done
+      - name: Save
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          for f in fixtures.csv new_league_fixtures.csv; do if [ -f "$f" ]; then git add "$f"; fi; done
+          if git diff --cached --quiet; then echo "No change"; else git commit -m "prices $(date -u +%FT%H:%MZ)"; git push; fi
