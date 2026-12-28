@@ -3,7 +3,7 @@ name: football prices
 on:
   push:
   schedule:
-    - cron: '20 7,12,14,16,17,19 * * *'
+    - cron: '37 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
